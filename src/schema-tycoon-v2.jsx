@@ -470,19 +470,28 @@ export default function SchemaTycoon() {
   const [isDragging, setIsDragging] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   const [musicOn, setMusicOn] = useState(false);
-  const playerRef = useRef(null);
+  const ytPlayerRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const fileRef = useRef(null);
 
+  useEffect(() => {
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(tag);
+    window.onYouTubeIframeAPIReady = () => {
+      ytPlayerRef.current = new window.YT.Player("yt-player", {
+        videoId: "iXEPDMZen5s",
+        playerVars: { autoplay: 0, loop: 1, playlist: "iXEPDMZen5s", controls: 0, modestbranding: 1 },
+        events: {}
+      });
+    };
+  }, []);
+
   const toggleMusic = () => {
-    const iframe = playerRef.current;
-    if (!iframe) return;
-    if (!musicOn) {
-      iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', "*");
-    } else {
-      iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', "*");
-    }
+    const p = ytPlayerRef.current;
+    if (!p) return;
+    if (!musicOn) { p.playVideo(); } else { p.pauseVideo(); }
     setMusicOn(m => !m);
   };
 
@@ -593,8 +602,8 @@ export default function SchemaTycoon() {
     if ((!text && !pendingImages.length && !pendingFiles.length) || loading) return;
     setInput("");
     // Auto-start music on first send (satisfies browser autoplay policy)
-    if (!musicOn && playerRef.current) {
-      playerRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', "*");
+    if (!musicOn && ytPlayerRef.current) {
+      ytPlayerRef.current.playVideo();
       setMusicOn(true);
     }
     const fileText = pendingFiles.filter(f => f.type !== "pdf").map(f => f.text).join("\n\n");
@@ -677,7 +686,7 @@ export default function SchemaTycoon() {
                 <span style={{ color: C.yellow }}>Join-Shattering</span>,{" "}
                 <span style={{ color: C.yellow }}>Marketer-Approved</span>{" "}
                 Data Schemas Ever Seen!{" "}
-                <span style={{ color: C.panelDark }}>Fast! Opinionated! Surprisingly Fun!</span>
+                <span style={{ color: C.yellow }}>Fast! Opinionated! Surprisingly Fun!</span>
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "flex-start", paddingTop: 4 }}>
@@ -783,14 +792,8 @@ export default function SchemaTycoon() {
         </div>
       </div>
 
-      {/* HIDDEN YOUTUBE PLAYER */}
-      <iframe
-        ref={playerRef}
-        style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none", top: -9999 }}
-        src="https://www.youtube.com/embed/iXEPDMZen5s?enablejsapi=1&autoplay=0&loop=1&playlist=iXEPDMZen5s&controls=0"
-        allow="autoplay"
-        title="RCT OST"
-      />
+      {/* HIDDEN YOUTUBE PLAYER TARGET */}
+      <div id="yt-player" style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none", top: -9999 }} />
 
       {/* DRAG OVERLAY */}
       {isDragging && (
